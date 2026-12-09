@@ -62,6 +62,7 @@ jobs:
         run: |
           mkdir -p out/build out/external/bin
           cp build/o2n-game.nso build/Ounce2NX.nro out/build/
+          cp app/build/settings-ui/Ounce2NX.nro out/build/o2n-settings.nro
           cp "$DEVKITPRO/tools/bin/npdmtool" "$DEVKITPRO/tools/bin/nacptool" out/external/bin/
       - uses: actions/upload-artifact@v7
         with:
@@ -173,6 +174,21 @@ jobs:
           path: appimage
       - name: Draft release
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          cp parts/*.zip dist/
+          cp appimage/*.AppImage dist/
+          # The sums of exactly these files (each system's job wrote its own).
+          (cd dist && sha256sum *.zip *.AppImage > SHA256SUMS)
+          # The version's list in CHANGELOG.md; without one, no release.
+          ./scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md dist/*
+
+---
+
+Cambio único (línea ~78-83):
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir dist
